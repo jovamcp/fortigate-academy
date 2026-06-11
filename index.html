@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FortiGate Academy</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --border:#2d3a4d;
+    --green:#3fb950; --red:#da3633; --forti:#ee3124; --accent:#58a6ff;
+    --text:#e6edf3; --dim:#8b949e; --gold:#e3b341;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; min-height:100vh;}
+  header{background:linear-gradient(90deg,#1a0f0f,#161b22); border-bottom:2px solid var(--forti); padding:14px 20px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;}
+  header h1{font-size:1.3rem; letter-spacing:1px;}
+  header h1 span{color:var(--forti);}
+  .stats{display:flex; gap:18px; align-items:center; flex-wrap:wrap;}
+  .stat{font-size:.85rem; color:var(--dim);}
+  .stat b{color:var(--gold); font-size:1rem;}
+  .rank-badge{background:var(--panel2); border:1px solid var(--gold); color:var(--gold); padding:4px 12px; border-radius:20px; font-size:.8rem; font-weight:600;}
+  .progress-wrap{width:160px; height:8px; background:var(--panel2); border-radius:4px; overflow:hidden;}
+  .progress-bar{height:100%; background:linear-gradient(90deg,var(--forti),var(--gold)); width:0%; transition:width .5s;}
+  nav{display:flex; gap:6px; padding:10px 20px; background:var(--panel); border-bottom:1px solid var(--border);}
+  nav button{background:transparent; border:1px solid var(--border); color:var(--dim); padding:8px 18px; border-radius:6px; cursor:pointer; font-size:.9rem; transition:.2s;}
+  nav button.active, nav button:hover{background:var(--forti); color:#fff; border-color:var(--forti);}
+  main{padding:20px; max-width:1200px; margin:0 auto;}
+  .hidden{display:none!important;}
+
+  /* Misiones */
+  .level-title{margin:18px 0 8px; color:var(--accent); font-size:1rem; text-transform:uppercase; letter-spacing:1px;}
+  .missions-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px;}
+  .mission-card{background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px; cursor:pointer; transition:.2s; position:relative;}
+  .mission-card:hover{border-color:var(--forti); transform:translateY(-2px);}
+  .mission-card.locked{opacity:.45; cursor:not-allowed;}
+  .mission-card.done{border-color:var(--green);}
+  .mission-card h3{font-size:.95rem; margin-bottom:6px;}
+  .mission-card p{font-size:.8rem; color:var(--dim);}
+  .mission-card .tag{position:absolute; top:10px; right:10px; font-size:.7rem; padding:2px 8px; border-radius:10px; background:var(--panel2); color:var(--dim);}
+  .mission-card.done .tag{background:var(--green); color:#fff;}
+
+  /* Escenario */
+  .scenario{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  @media(max-width:860px){.scenario{grid-template-columns:1fr;}}
+  .box{background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px;}
+  .box h2{font-size:1.05rem; margin-bottom:10px; color:var(--forti);}
+  .box h2.guide-h{color:var(--accent);}
+  .objectives{list-style:none; margin-top:10px;}
+  .objectives li{padding:6px 0; font-size:.85rem; color:var(--dim); display:flex; gap:8px; align-items:center;}
+  .objectives li.completed{color:var(--green);}
+  .objectives li::before{content:"○"; color:var(--dim);}
+  .objectives li.completed::before{content:"●"; color:var(--green);}
+
+  /* Guía Claude */
+  .guide-box{max-height:340px; overflow-y:auto; display:flex; flex-direction:column; gap:10px;}
+  .guide-msg{background:var(--panel2); border-left:3px solid var(--accent); padding:10px 12px; border-radius:0 8px 8px 0; font-size:.85rem; line-height:1.5; animation:fadeIn .4s;}
+  .guide-msg b{color:var(--accent);}
+  .guide-msg code{background:#0d1117; padding:1px 6px; border-radius:4px; color:var(--gold); font-family:'Consolas',monospace; font-size:.8rem;}
+  .guide-msg.success{border-left-color:var(--green);}
+  .guide-msg.error{border-left-color:var(--red);}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+
+  /* Terminal */
+  .terminal{background:#000; border:1px solid var(--border); border-radius:8px; padding:12px; font-family:'Consolas','Courier New',monospace; font-size:.83rem; height:300px; overflow-y:auto; margin-top:10px;}
+  .terminal .line{white-space:pre-wrap; line-height:1.5;}
+  .terminal .prompt{color:var(--green);}
+  .terminal .ok{color:var(--green);}
+  .terminal .err{color:var(--red);}
+  .term-input-wrap{display:flex; gap:8px; margin-top:10px;}
+  .term-input-wrap input{flex:1; background:#000; border:1px solid var(--border); border-radius:6px; color:var(--green); font-family:'Consolas',monospace; padding:10px; font-size:.85rem; outline:none;}
+  .term-input-wrap input:focus{border-color:var(--forti);}
+  .btn{background:var(--forti); border:none; color:#fff; padding:10px 16px; border-radius:6px; cursor:pointer; font-size:.85rem; font-weight:600; transition:.2s;}
+  .btn:hover{filter:brightness(1.15);}
+  .btn.sec{background:var(--panel2); border:1px solid var(--border); color:var(--dim);}
+  .btn.sec:hover{color:var(--text); border-color:var(--accent);}
+  .scenario-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;}
+
+  /* Quiz */
+  .quiz-box{max-width:680px; margin:0 auto;}
+  .quiz-q{font-size:1.05rem; margin-bottom:16px; line-height:1.5;}
+  .quiz-opts{display:flex; flex-direction:column; gap:10px;}
+  .quiz-opts button{background:var(--panel2); border:1px solid var(--border); color:var(--text); padding:12px; border-radius:8px; cursor:pointer; text-align:left; font-size:.9rem; transition:.2s;}
+  .quiz-opts button:hover{border-color:var(--accent);}
+  .quiz-opts button.correct{background:#1a3a1a; border-color:var(--green);}
+  .quiz-opts button.wrong{background:#3a1a1a; border-color:var(--red);}
+  .quiz-meta{display:flex; justify-content:space-between; color:var(--dim); font-size:.85rem; margin-bottom:14px;}
+  .timer{color:var(--gold); font-weight:700;}
+  .big-center{text-align:center; padding:40px 20px;}
+  .big-center h2{color:var(--gold); margin-bottom:10px;}
+
+  /* Toast logro */
+  .toast{position:fixed; bottom:20px; right:20px; background:var(--panel); border:1px solid var(--gold); color:var(--gold); padding:14px 20px; border-radius:10px; font-weight:600; animation:fadeIn .4s; z-index:99; box-shadow:0 4px 20px rgba(0,0,0,.5);}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🛡️ Forti<span>Gate</span> Academy</h1>
+  <div class="stats">
+    <div class="stat">Puntos: <b id="pts">0</b></div>
+    <div class="rank-badge" id="rank">NSE Novato</div>
+    <div class="progress-wrap"><div class="progress-bar" id="pbar"></div></div>
+  </div>
+</header>
+
+<nav>
+  <button id="tabM" class="active" onclick="showTab('missions')">🎯 Misiones</button>
+  <button id="tabQ" onclick="showTab('quiz')">⚡ Quiz Rápido</button>
+</nav>
+
+<main>
+  <!-- LISTA DE MISIONES -->
+  <section id="viewMissions"></section>
+
+  <!-- ESCENARIO ACTIVO -->
+  <section id="viewScenario" class="hidden">
+    <div class="scenario-top">
+      <h2 id="scTitle" style="color:var(--gold);"></h2>
+      <div style="display:flex; gap:8px;">
+        <button class="btn sec" onclick="giveHint()">💡 Pista (-5 pts)</button>
+        <button class="btn sec" onclick="exitScenario()">← Volver</button>
+      </div>
+    </div>
+    <div class="scenario">
+      <div>
+        <div class="box">
+          <h2>📋 Escenario</h2>
+          <p id="scDesc" style="font-size:.88rem; color:var(--dim); line-height:1.6;"></p>
+          <ul class="objectives" id="scObjs"></ul>
+        </div>
+        <div class="box" style="margin-top:14px;">
+          <h2 class="guide-h">🤖 Claude — Tu Guía</h2>
+          <div class="guide-box" id="guideBox"></div>
+        </div>
+      </div>
+      <div class="box">
+        <h2>💻 Consola FortiOS</h2>
+        <div class="terminal" id="term"></div>
+        <div class="term-input-wrap">
+          <input id="cmdInput" placeholder="Escribe un comando FortiOS..." autocomplete="off">
+          <button class="btn" onclick="runCmd()">Ejecutar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="viewQuiz" class="hidden">
+    <div class="quiz-box box" id="quizBox"></div>
+  </section>
+</main>
+
+<script>
+/* ================= ESTADO ================= */
+let state = { points: 0, done: [] };
+
+const RANKS = [
+  {min:0, name:"NSE Novato"},
+  {min:200, name:"Técnico FortiGate"},
+  {min:500, name:"Administrador FortiGate"},
+  {min:900, name:"Profesional de Seguridad"},
+  {min:1300, name:"🏆 Arquitecto FortiGate"}
+];
+
+/* ================= MISIONES ================= */
+const MISSIONS = [
+{
+ id:"m1", level:1, title:"M1 · Configuración Inicial",
+ short:"Hostname, interfaz de administración y acceso.",
+ desc:"Acabas de sacar un FortiGate de la caja para el laboratorio de la empresa. Debes asignarle un nombre, configurar la IP de la interfaz port1 y habilitar el acceso administrativo seguro.",
+ intro:"¡Bienvenido, Jovan! 👋 Soy Claude, tu guía. Empecemos por lo básico: todo FortiGate nuevo necesita identidad y una interfaz de administración. Primero entra al modo de configuración global con <code>config system global</code>.",
+ steps:[
+  {cmd:"config system global", obj:"Entrar a configuración global", hint:"El primer paso siempre es entrar al contexto: config system global", ok:"Perfecto. Ya estás dentro del contexto global. Ahora asigna el nombre del equipo con <code>set hostname FG-LAB</code>."},
+  {cmd:"set hostname FG-LAB", obj:"Asignar hostname FG-LAB", hint:"Usa: set hostname FG-LAB", ok:"¡Bien! El equipo ahora se llama FG-LAB. Guarda y sal del contexto con <code>end</code>."},
+  {cmd:"end", obj:"Guardar configuración global", hint:"Para guardar y salir: end", ok:"Configuración guardada ✅. Ahora vamos a la interfaz. Entra con <code>config system interface</code>."},
+  {cmd:"config system interface", obj:"Entrar a configuración de interfaces", hint:"Escribe: config system interface", ok:"Estás en la tabla de interfaces. Edita la port1 con <code>edit port1</code>."},
+  {cmd:"edit port1", obj:"Editar port1", hint:"Usa: edit port1", ok:"Editando port1. Asígnale la IP con <code>set ip 192.168.1.99 255.255.255.0</code>."},
+  {cmd:"set ip 192.168.1.99 255.255.255.0", obj:"Asignar IP a port1", hint:"set ip 192.168.1.99 255.255.255.0", ok:"IP asignada. Ahora habilita los protocolos de administración: <code>set allowaccess ping https ssh</code>. Nota que NO incluimos http ni telnet, son inseguros."},
+  {cmd:"set allowaccess ping https ssh", obj:"Habilitar acceso seguro (ping, https, ssh)", hint:"set allowaccess ping https ssh — solo protocolos cifrados", ok:"Excelente práctica de seguridad 🔒. Cierra la edición de la interfaz con <code>next</code>."},
+  {cmd:"next", obj:"Cerrar edición de port1", hint:"Para cerrar la edición de un objeto: next", ok:"Bien. Y para salir del contexto de interfaces: <code>end</code>."},
+  {cmd:"end", obj:"Guardar interfaces", hint:"Escribe: end", ok:"🎉 ¡Misión completada! Tu FortiGate ya tiene nombre y administración segura por HTTPS/SSH. Recuerda: en producción, restringe además con trusted hosts."}
+ ]
+},
+{
+ id:"m2", level:1, title:"M2 · Ruta Estática y DNS",
+ short:"Default route hacia el ISP y servidores DNS.",
+ desc:"El FortiGate ya tiene su interfaz WAN (wan1) conectada al ISP, cuyo gateway es 203.0.113.1. Debes configurar la ruta por defecto y los servidores DNS para que el equipo tenga salida a Internet.",
+ intro:"Sin ruta por defecto, tu FortiGate no sabe a dónde enviar el tráfico hacia Internet. Vamos a crearla. Entra al contexto de rutas estáticas con <code>config router static</code>.",
+ steps:[
+  {cmd:"config router static", obj:"Entrar a rutas estáticas", hint:"config router static", ok:"Dentro. Las rutas se identifican por número. Crea la primera con <code>edit 1</code>."},
+  {cmd:"edit 1", obj:"Crear ruta #1", hint:"edit 1", ok:"Ruta 1 en edición. Define el gateway del ISP: <code>set gateway 203.0.113.1</code>."},
+  {cmd:"set gateway 203.0.113.1", obj:"Definir gateway del ISP", hint:"set gateway 203.0.113.1", ok:"Gateway listo. Ahora indica por cuál interfaz sale: <code>set device wan1</code>."},
+  {cmd:"set device wan1", obj:"Asignar interfaz de salida wan1", hint:"set device wan1", ok:"Como no especificamos dst, FortiOS asume 0.0.0.0/0 (default route). Cierra con <code>next</code>."},
+  {cmd:"next", obj:"Cerrar edición de la ruta", hint:"next", ok:"Bien. Sal del contexto con <code>end</code>."},
+  {cmd:"end", obj:"Guardar la ruta", hint:"end", ok:"Ruta guardada ✅. Ahora el DNS. Entra con <code>config system dns</code>."},
+  {cmd:"config system dns", obj:"Entrar a configuración DNS", hint:"config system dns", ok:"Define el DNS primario: <code>set primary 8.8.8.8</code>."},
+  {cmd:"set primary 8.8.8.8", obj:"DNS primario 8.8.8.8", hint:"set primary 8.8.8.8", ok:"Listo. Guarda con <code>end</code>."},
+  {cmd:"end", obj:"Guardar DNS", hint:"end", ok:"🎉 ¡Misión completada! Tu FortiGate ya resuelve nombres y tiene salida hacia el ISP. Verifícalo en la vida real con <code>execute ping 8.8.8.8</code>."}
+ ]
+},
+{
+ id:"m3", level:2, title:"M3 · Objetos de Dirección",
+ short:"Crear address objects para la red interna.",
+ desc:"Antes de crear políticas de firewall necesitas objetos. Crea un objeto de dirección llamado LAN-INTERNA que represente la subred 192.168.1.0/24 de los usuarios.",
+ intro:"Regla de oro en FortiGate: nunca uses IPs sueltas en políticas, siempre objetos. Así la configuración es legible y mantenible. Entra con <code>config firewall address</code>.",
+ steps:[
+  {cmd:"config firewall address", obj:"Entrar a objetos de dirección", hint:"config firewall address", ok:"Dentro. Crea el objeto con <code>edit LAN-INTERNA</code>."},
+  {cmd:"edit LAN-INTERNA", obj:"Crear objeto LAN-INTERNA", hint:"edit LAN-INTERNA", ok:"Objeto creado. Define la subred: <code>set subnet 192.168.1.0 255.255.255.0</code>."},
+  {cmd:"set subnet 192.168.1.0 255.255.255.0", obj:"Definir subred /24", hint:"set subnet 192.168.1.0 255.255.255.0", ok:"Subred definida. Cierra con <code>next</code>."},
+  {cmd:"next", obj:"Cerrar edición del objeto", hint:"next", ok:"Y guarda todo con <code>end</code>."},
+  {cmd:"end", obj:"Guardar objetos", hint:"end", ok:"🎉 ¡Misión completada! El objeto LAN-INTERNA ya está disponible para usarlo en políticas. En la próxima misión lo pondremos a trabajar."}
+ ]
+},
+{
+ id:"m4", level:2, title:"M4 · Política de Firewall + NAT",
+ short:"Permitir salida LAN → Internet con NAT.",
+ desc:"Los usuarios de la LAN (port1) necesitan salir a Internet (wan1). Crea la política #1 'LAN-a-Internet' usando el objeto LAN-INTERNA, con acción accept y NAT habilitado.",
+ intro:"Esta es LA configuración más importante de un FortiGate: sin política, no pasa nada (implicit deny). Entra con <code>config firewall policy</code>.",
+ steps:[
+  {cmd:"config firewall policy", obj:"Entrar a políticas de firewall", hint:"config firewall policy", ok:"Dentro. Crea la política con <code>edit 1</code>."},
+  {cmd:"edit 1", obj:"Crear política #1", hint:"edit 1", ok:"Política 1 en edición. Ponle nombre: <code>set name LAN-a-Internet</code>."},
+  {cmd:"set name LAN-a-Internet", obj:"Nombrar la política", hint:"set name LAN-a-Internet", ok:"Ahora define la interfaz de origen: <code>set srcintf port1</code>."},
+  {cmd:"set srcintf port1", obj:"Interfaz origen: port1", hint:"set srcintf port1", ok:"Y la de destino: <code>set dstintf wan1</code>."},
+  {cmd:"set dstintf wan1", obj:"Interfaz destino: wan1", hint:"set dstintf wan1", ok:"Ahora el origen del tráfico, usando el objeto que creaste: <code>set srcaddr LAN-INTERNA</code>."},
+  {cmd:"set srcaddr LAN-INTERNA", obj:"Origen: LAN-INTERNA", hint:"set srcaddr LAN-INTERNA", ok:"Destino: cualquier sitio de Internet → <code>set dstaddr all</code>."},
+  {cmd:"set dstaddr all", obj:"Destino: all", hint:"set dstaddr all", ok:"Define la acción: <code>set action accept</code>."},
+  {cmd:"set action accept", obj:"Acción: accept", hint:"set action accept", ok:"El horario: <code>set schedule always</code>."},
+  {cmd:"set schedule always", obj:"Horario: always", hint:"set schedule always", ok:"Los servicios permitidos: <code>set service ALL</code> (en producción sé más restrictivo)."},
+  {cmd:"set service ALL", obj:"Servicio: ALL", hint:"set service ALL", ok:"Y la pieza clave para salir con la IP pública: <code>set nat enable</code>."},
+  {cmd:"set nat enable", obj:"Habilitar NAT", hint:"set nat enable", ok:"NAT activo (usa la IP de wan1 como source NAT). Cierra con <code>next</code>."},
+  {cmd:"next", obj:"Cerrar edición", hint:"next", ok:"Y guarda con <code>end</code>."},
+  {cmd:"end", obj:"Guardar política", hint:"end", ok:"🎉 ¡Misión completada! Los usuarios ya navegan. Recuerda: las políticas se evalúan de arriba hacia abajo, y al final siempre hay un implicit deny."}
+ ]
+},
+{
+ id:"m5", level:3, title:"M5 · Web Filtering (UTM)",
+ short:"Crear perfil de filtrado web y aplicarlo.",
+ desc:"Gerencia pide bloquear categorías de sitios no laborales. Crea un perfil de web filtering llamado PERFIL-WEB y aplícalo a la política #1 habilitando la inspección UTM.",
+ intro:"Aquí empieza el verdadero poder NGFW de FortiGate: los perfiles de seguridad. Crea el perfil con <code>config webfilter profile</code>.",
+ steps:[
+  {cmd:"config webfilter profile", obj:"Entrar a perfiles webfilter", hint:"config webfilter profile", ok:"Dentro. Crea el perfil: <code>edit PERFIL-WEB</code>."},
+  {cmd:"edit PERFIL-WEB", obj:"Crear PERFIL-WEB", hint:"edit PERFIL-WEB", ok:"Perfil creado (en la GUI configurarías las categorías FortiGuard a bloquear). Ciérralo con <code>next</code>."},
+  {cmd:"next", obj:"Cerrar perfil", hint:"next", ok:"Y guarda con <code>end</code>."},
+  {cmd:"end", obj:"Guardar perfil", hint:"end", ok:"Ahora aplícalo a la política. Entra con <code>config firewall policy</code>."},
+  {cmd:"config firewall policy", obj:"Entrar a políticas", hint:"config firewall policy", ok:"Edita la política existente: <code>edit 1</code>."},
+  {cmd:"edit 1", obj:"Editar política #1", hint:"edit 1", ok:"Primero habilita la inspección UTM en la política: <code>set utm-status enable</code>."},
+  {cmd:"set utm-status enable", obj:"Habilitar UTM", hint:"set utm-status enable", ok:"UTM activo. Ahora vincula tu perfil: <code>set webfilter-profile PERFIL-WEB</code>."},
+  {cmd:"set webfilter-profile PERFIL-WEB", obj:"Aplicar PERFIL-WEB", hint:"set webfilter-profile PERFIL-WEB", ok:"Perfecto. Cierra con <code>next</code>."},
+  {cmd:"next", obj:"Cerrar edición", hint:"next", ok:"Y guarda con <code>end</code>."},
+  {cmd:"end", obj:"Guardar cambios", hint:"end", ok:"🎉 ¡Misión completada! El tráfico web de la política 1 ahora pasa por inspección de contenido. Tip: para inspeccionar HTTPS a fondo necesitarías SSL deep inspection."}
+ ]
+},
+{
+ id:"m6", level:3, title:"M6 · Antivirus + IPS",
+ short:"Activar AV e IPS en la política de salida.",
+ desc:"Tras un intento de infección por malware, el SOC pide activar antivirus e IPS en la política #1 usando los perfiles 'default' de FortiGuard.",
+ intro:"Defensa en profundidad: web filtering controla a dónde van los usuarios; AV e IPS analizan QUÉ pasa por el túnel. Entra con <code>config firewall policy</code>.",
+ steps:[
+  {cmd:"config firewall policy", obj:"Entrar a políticas", hint:"config firewall policy", ok:"Edita la política: <code>edit 1</code>."},
+  {cmd:"edit 1", obj:"Editar política #1", hint:"edit 1", ok:"Activa el antivirus con el perfil por defecto: <code>set av-profile default</code>."},
+  {cmd:"set av-profile default", obj:"Aplicar perfil antivirus", hint:"set av-profile default", ok:"AV activo 🦠❌. Ahora el sensor IPS: <code>set ips-sensor default</code>."},
+  {cmd:"set ips-sensor default", obj:"Aplicar sensor IPS", hint:"set ips-sensor default", ok:"IPS activo: detectará exploits y patrones de ataque conocidos. Cierra con <code>next</code>."},
+  {cmd:"next", obj:"Cerrar edición", hint:"next", ok:"Y guarda con <code>end</code>."},
+  {cmd:"end", obj:"Guardar cambios", hint:"end", ok:"🎉 ¡Misión completada! Tu política ahora es un punto de inspección NGFW completo: webfilter + AV + IPS. Las firmas se actualizan vía FortiGuard."}
+ ]
+},
+{
+ id:"m7", level:4, title:"M7 · VPN IPsec Site-to-Site",
+ short:"Túnel cifrado hacia la sede remota.",
+ desc:"La empresa abrió una sucursal. Debes crear un túnel IPsec hacia su FortiGate (IP pública 198.51.100.2) configurando fase 1 y fase 2 con clave precompartida.",
+ intro:"Las VPN IPsec tienen dos fases: la fase 1 negocia el canal seguro (IKE) y la fase 2 define qué tráfico viaja cifrado. Empieza con <code>config vpn ipsec phase1-interface</code>.",
+ steps:[
+  {cmd:"config vpn ipsec phase1-interface", obj:"Entrar a fase 1", hint:"config vpn ipsec phase1-interface", ok:"Dentro. Crea el túnel: <code>edit VPN-SITIO-B</code>."},
+  {cmd:"edit VPN-SITIO-B", obj:"Crear túnel VPN-SITIO-B", hint:"edit VPN-SITIO-B", ok:"Define por cuál interfaz sale el túnel: <code>set interface wan1</code>."},
+  {cmd:"set interface wan1", obj:"Interfaz del túnel: wan1", hint:"set interface wan1", ok:"Ahora la IP pública del peer remoto: <code>set remote-gw 198.51.100.2</code>."},
+  {cmd:"set remote-gw 198.51.100.2", obj:"Gateway remoto", hint:"set remote-gw 198.51.100.2", ok:"Y la clave precompartida (PSK): <code>set psksecret ClaveSegura123</code>. En producción usa una clave larga y aleatoria."},
+  {cmd:"set psksecret ClaveSegura123", obj:"Definir PSK", hint:"set psksecret ClaveSegura123", ok:"Fase 1 lista. Cierra con <code>next</code>."},
+  {cmd:"next", obj:"Cerrar fase 1", hint:"next", ok:"Guarda con <code>end</code>."},
+  {cmd:"end", obj:"Guardar fase 1", hint:"end", ok:"Ahora la fase 2. Entra con <code>config vpn ipsec phase2-interface</code>."},
+  {cmd:"config vpn ipsec phase2-interface", obj:"Entrar a fase 2", hint:"config vpn ipsec phase2-interface", ok:"Crea la fase 2: <code>edit VPN-SITIO-B-P2</code>."},
+  {cmd:"edit VPN-SITIO-B-P2", obj:"Crear fase 2", hint:"edit VPN-SITIO-B-P2", ok:"Vincúlala a su fase 1: <code>set phase1name VPN-SITIO-B</code>."},
+  {cmd:"set phase1name VPN-SITIO-B", obj:"Vincular a fase 1", hint:"set phase1name VPN-SITIO-B", ok:"Vinculada. Cierra con <code>next</code>."},
+  {cmd:"next", obj:"Cerrar fase 2", hint:"next", ok:"Y guarda con <code>end</code>."},
+  {cmd:"end", obj:"Guardar fase 2", hint:"end", ok:"🎉 ¡Misión completada! El túnel está definido. Faltaría en un caso real: rutas hacia la red remota y políticas que permitan el tráfico por la interfaz del túnel. ¡Casi nadie recuerda eso la primera vez!"}
+ ]
+},
+{
+ id:"m8", level:4, title:"M8 · Troubleshooting",
+ short:"Diagnóstico con comandos get y diagnose.",
+ desc:"Los usuarios reportan que 'no hay Internet'. Antes de tocar nada, un buen ingeniero diagnostica. Usa los comandos de verificación y captura de FortiOS para investigar.",
+ intro:"Última misión, la más importante en la vida real 🕵️. El 80% del trabajo con firewalls es diagnosticar. Empieza viendo el estado general del equipo: <code>get system status</code>.",
+ steps:[
+  {cmd:"get system status", obj:"Ver estado del sistema", hint:"get system status", ok:"Ves versión de FortiOS, serial, hostname, licencias FortiGuard... Todo normal. Ahora revisa la tabla de rutas: <code>get router info routing-table all</code>."},
+  {cmd:"get router info routing-table all", obj:"Ver tabla de rutas", hint:"get router info routing-table all", ok:"La default route por wan1 está presente (S* 0.0.0.0/0). Ahora captura tráfico en vivo: <code>diagnose sniffer packet any icmp 4</code>."},
+  {cmd:"diagnose sniffer packet any icmp 4", obj:"Capturar paquetes ICMP", hint:"diagnose sniffer packet any icmp 4", ok:"El sniffer muestra los pings entrando por port1... pero no salen por wan1 🤔. Para ver QUÉ decisión toma el firewall, activa el debug flow: <code>diagnose debug flow show console enable</code>."},
+  {cmd:"diagnose debug flow show console enable", obj:"Activar debug flow", hint:"diagnose debug flow show console enable", ok:"El debug flow revela: 'Denied by forward policy check' — ¡alguien deshabilitó la política 1! Reactívala desde la GUI y todo vuelve a funcionar. 🎉 ¡Misión completada! Acabas de usar el flujo de troubleshooting profesional: estado → rutas → sniffer → debug flow."}
+ ]
+}
+];
+
+/* ================= QUIZ ================= */
+const QUIZ = [
+ {q:"¿Qué sucede con el tráfico que no coincide con ninguna política de firewall en FortiGate?", o:["Se permite por defecto","Se descarta (implicit deny)","Se envía a cuarentena","Se registra y se permite"], a:1},
+ {q:"¿Qué comando habilita NAT de origen en una política de firewall?", o:["set snat on","set nat enable","enable nat","set source-nat true"], a:1},
+ {q:"¿Cuál protocolo de administración NO deberías habilitar en una interfaz por ser inseguro?", o:["HTTPS","SSH","Telnet","SNMP v3"], a:2},
+ {q:"En una VPN IPsec, ¿qué negocia la fase 1?", o:["Las rutas estáticas","El canal seguro IKE entre los peers","Las políticas de firewall","Los selectores de tráfico"], a:1},
+ {q:"¿Qué comando muestra la tabla de enrutamiento completa?", o:["show ip route","get router info routing-table all","diagnose route all","get route table"], a:1},
+ {q:"¿Para qué sirve 'set utm-status enable' en una política?", o:["Activa el modo transparente","Permite aplicar perfiles de seguridad (AV, webfilter, IPS)","Habilita NAT","Activa logging"], a:1},
+ {q:"¿Qué servicio de Fortinet provee las firmas de AV, IPS y categorías web?", o:["FortiManager","FortiGuard","FortiAnalyzer","FortiCloud"], a:1},
+ {q:"¿Qué comando captura paquetes en tiempo real en FortiOS?", o:["tcpdump -i any","diagnose sniffer packet","capture interface all","monitor traffic"], a:1},
+ {q:"¿En qué orden se evalúan las políticas de firewall?", o:["Por número de ID","De arriba hacia abajo según su posición","Aleatoriamente","Por fecha de creación"], a:1},
+ {q:"Dentro de un contexto 'config', ¿qué hace el comando 'next'?", o:["Salta a la siguiente VDOM","Guarda el objeto actual y permite editar otro","Descarta los cambios","Sale completamente del CLI"], a:1},
+ {q:"¿Qué inspección se requiere para analizar a fondo el contenido de tráfico HTTPS?", o:["Certificate inspection","SSL deep inspection","Flow inspection","Proxy ARP"], a:1},
+ {q:"¿Qué comando muestra versión de FortiOS, serial y estado de licencias?", o:["show version","get system status","diagnose hardware info","get system info"], a:1}
+];
+
+/* ================= PERSISTENCIA ================= */
+function loadState(){
+  try{
+    const r = localStorage.getItem('fortigate-progress');
+    if(r){ state = JSON.parse(r); }
+  }catch(e){ /* sin progreso previo o storage no disponible */ }
+  renderHeader(); renderMissions();
+}
+function saveState(){
+  try{ localStorage.setItem('fortigate-progress', JSON.stringify(state)); }catch(e){}
+}
+
+/* ================= UI GENERAL ================= */
+function renderHeader(){
+  document.getElementById('pts').textContent = state.points;
+  let rank = RANKS[0], nextMin = null;
+  for(const r of RANKS){ if(state.points >= r.min) rank = r; }
+  const idx = RANKS.indexOf(rank);
+  if(idx < RANKS.length-1) nextMin = RANKS[idx+1].min;
+  document.getElementById('rank').textContent = rank.name;
+  const pct = nextMin ? Math.min(100, ((state.points - rank.min)/(nextMin - rank.min))*100) : 100;
+  document.getElementById('pbar').style.width = pct + '%';
+}
+function addPoints(n){
+  const before = currentRank();
+  state.points = Math.max(0, state.points + n);
+  renderHeader(); saveState();
+  if(currentRank() !== before) toast('🎖️ ¡Nuevo rango: ' + currentRank() + '!');
+}
+function currentRank(){ let r=RANKS[0]; for(const k of RANKS){ if(state.points>=k.min) r=k; } return r.name; }
+function toast(msg){
+  const t = document.createElement('div'); t.className='toast'; t.textContent=msg;
+  document.body.appendChild(t); setTimeout(()=>t.remove(), 3500);
+}
+function showTab(tab){
+  document.getElementById('viewMissions').classList.toggle('hidden', tab!=='missions');
+  document.getElementById('viewScenario').classList.add('hidden');
+  document.getElementById('viewQuiz').classList.toggle('hidden', tab!=='quiz');
+  document.getElementById('tabM').classList.toggle('active', tab==='missions');
+  document.getElementById('tabQ').classList.toggle('active', tab==='quiz');
+  if(tab==='missions') renderMissions();
+  if(tab==='quiz') renderQuizStart();
+}
+
+/* ================= MISIONES UI ================= */
+const LEVEL_NAMES = {1:"Nivel 1 · Básico", 2:"Nivel 2 · Políticas", 3:"Nivel 3 · Seguridad UTM", 4:"Nivel 4 · Avanzado"};
+function renderMissions(){
+  const v = document.getElementById('viewMissions');
+  v.innerHTML = '';
+  for(let lvl=1; lvl<=4; lvl++){
+    const h = document.createElement('div'); h.className='level-title'; h.textContent = LEVEL_NAMES[lvl];
+    v.appendChild(h);
+    const grid = document.createElement('div'); grid.className='missions-grid';
+    MISSIONS.filter(m=>m.level===lvl).forEach(m=>{
+      const done = state.done.includes(m.id);
+      const locked = isLocked(m);
+      const card = document.createElement('div');
+      card.className = 'mission-card' + (done?' done':'') + (locked?' locked':'');
+      card.innerHTML = `<span class="tag">${done?'✓ Completada':(locked?'🔒 Bloqueada':'Disponible')}</span><h3>${m.title}</h3><p>${m.short}</p>`;
+      if(!locked) card.onclick = ()=>startMission(m.id);
+      grid.appendChild(card);
+    });
+    v.appendChild(grid);
+  }
+}
+function isLocked(m){
+  const idx = MISSIONS.indexOf(m);
+  if(idx===0) return false;
+  return !state.done.includes(MISSIONS[idx-1].id);
+}
+
+/* ================= ESCENARIO ================= */
+let active = null, stepIdx = 0;
+function startMission(id){
+  active = MISSIONS.find(m=>m.id===id); stepIdx = 0;
+  document.getElementById('viewMissions').classList.add('hidden');
+  document.getElementById('viewQuiz').classList.add('hidden');
+  document.getElementById('viewScenario').classList.remove('hidden');
+  document.getElementById('scTitle').textContent = active.title;
+  document.getElementById('scDesc').textContent = active.desc;
+  document.getElementById('term').innerHTML = '';
+  document.getElementById('guideBox').innerHTML = '';
+  renderObjectives();
+  termLine('FG-LAB # _', 'prompt');
+  guideMsg(active.intro);
+  document.getElementById('cmdInput').value='';
+  document.getElementById('cmdInput').focus();
+}
+function exitScenario(){ active=null; showTab('missions'); }
+function renderObjectives(){
+  const ul = document.getElementById('scObjs'); ul.innerHTML='';
+  active.steps.forEach((s,i)=>{
+    const li = document.createElement('li');
+    li.textContent = s.obj;
+    if(i < stepIdx) li.classList.add('completed');
+    ul.appendChild(li);
+  });
+}
+function guideMsg(html, cls=''){
+  const box = document.getElementById('guideBox');
+  const d = document.createElement('div'); d.className='guide-msg '+cls;
+  d.innerHTML = '<b>Claude:</b> ' + html;
+  box.appendChild(d); box.scrollTop = box.scrollHeight;
+}
+function termLine(txt, cls=''){
+  const t = document.getElementById('term');
+  const d = document.createElement('div'); d.className='line '+cls; d.textContent = txt;
+  t.appendChild(d); t.scrollTop = t.scrollHeight;
+}
+function normalize(s){ return s.trim().toLowerCase().replace(/\s+/g,' '); }
+function runCmd(){
+  if(!active) return;
+  const input = document.getElementById('cmdInput');
+  const cmd = input.value; input.value='';
+  if(!cmd.trim()) return;
+  termLine('FG-LAB # ' + cmd, 'prompt');
+  const expected = active.steps[stepIdx];
+  if(normalize(cmd) === normalize(expected.cmd)){
+    termLine('  → comando aceptado', 'ok');
+    stepIdx++;
+    addPoints(10);
+    renderObjectives();
+    guideMsg(expected.ok, 'success');
+    if(stepIdx >= active.steps.length) completeMission();
+  } else {
+    termLine("  → error de sintaxis o comando fuera de secuencia", 'err');
+    guideMsg('Ese no es el comando que buscamos en este paso 🤔. Revisa la sintaxis o pide una pista con el botón 💡. Objetivo actual: <b>' + expected.obj + '</b>', 'error');
+  }
+  input.focus();
+}
+document.addEventListener('keydown', e=>{
+  if(e.key==='Enter' && document.activeElement===document.getElementById('cmdInput')) runCmd();
+});
+function giveHint(){
+  if(!active || stepIdx>=active.steps.length) return;
+  addPoints(-5);
+  guideMsg('💡 Pista: <code>' + active.steps[stepIdx].hint + '</code>');
+}
+function completeMission(){
+  if(!state.done.includes(active.id)){
+    state.done.push(active.id);
+    addPoints(50);
+  }
+  saveState();
+  toast('✅ ' + active.title + ' completada · +50 pts bonus');
+  guideMsg('Has terminado <b>' + active.title + '</b>. Pulsa "← Volver" para elegir la siguiente misión. ¡Vas muy bien! 🚀', 'success');
+}
+
+/* ================= QUIZ ================= */
+let qPool=[], qIdx=0, qScore=0, qTimer=null, qTime=20;
+function renderQuizStart(){
+  const b = document.getElementById('quizBox');
+  b.innerHTML = `<div class="big-center">
+    <h2>⚡ Quiz Rápido FortiOS</h2>
+    <p style="color:var(--dim); margin-bottom:20px;">10 preguntas aleatorias · 20 segundos por pregunta · +10 pts por acierto</p>
+    <button class="btn" onclick="startQuiz()">Comenzar</button>
+  </div>`;
+}
+function startQuiz(){
+  qPool = [...QUIZ].sort(()=>Math.random()-.5).slice(0,10);
+  qIdx=0; qScore=0; nextQuestion();
+}
+function nextQuestion(){
+  if(qIdx >= qPool.length) return endQuiz();
+  qTime = 20;
+  const q = qPool[qIdx];
+  const b = document.getElementById('quizBox');
+  b.innerHTML = `<div class="quiz-meta"><span>Pregunta ${qIdx+1}/${qPool.length}</span><span class="timer" id="qTimer">⏱ 20s</span></div>
+    <div class="quiz-q">${q.q}</div>
+    <div class="quiz-opts" id="qOpts"></div>`;
+  const opts = document.getElementById('qOpts');
+  q.o.forEach((opt,i)=>{
+    const btn = document.createElement('button');
+    btn.textContent = opt;
+    btn.onclick = ()=>answer(i, btn);
+    opts.appendChild(btn);
+  });
+  clearInterval(qTimer);
+  qTimer = setInterval(()=>{
+    qTime--;
+    const el = document.getElementById('qTimer');
+    if(el) el.textContent = '⏱ ' + qTime + 's';
+    if(qTime<=0){ clearInterval(qTimer); answer(-1, null); }
+  },1000);
+}
+function answer(i, btn){
+  clearInterval(qTimer);
+  const q = qPool[qIdx];
+  const buttons = document.querySelectorAll('#qOpts button');
+  buttons.forEach(b=>b.onclick=null);
+  if(buttons[q.a]) buttons[q.a].classList.add('correct');
+  if(i === q.a){ qScore++; addPoints(10); }
+  else if(btn){ btn.classList.add('wrong'); }
+  qIdx++;
+  setTimeout(nextQuestion, 1200);
+}
+function endQuiz(){
+  const b = document.getElementById('quizBox');
+  const pct = Math.round((qScore/qPool.length)*100);
+  let msg = pct>=80 ? '🏆 ¡Nivel de experto!' : pct>=50 ? '👍 Buen trabajo, sigue practicando.' : '📚 Repasa las misiones y vuelve a intentarlo.';
+  b.innerHTML = `<div class="big-center">
+    <h2>Resultado: ${qScore}/${qPool.length}</h2>
+    <p style="color:var(--dim); margin-bottom:8px;">${pct}% de aciertos · +${qScore*10} pts</p>
+    <p style="margin-bottom:20px;">${msg}</p>
+    <button class="btn" onclick="startQuiz()">Reintentar</button>
+    <button class="btn sec" onclick="showTab('missions')" style="margin-left:8px;">Ir a Misiones</button>
+  </div>`;
+}
+
+loadState();
+</script>
+</body>
+</html>
